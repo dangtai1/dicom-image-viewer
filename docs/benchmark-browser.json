@@ -1,0 +1,12 @@
+{
+  "scope": "Image load → next animation frame; pointer down → first returned image. Includes transport/decode; approximate paint, not GPU time.",
+  "seconds": 10.0005,
+  "views": {
+    "Khung Volume 3D": {
+      "frames": 62,
+      "delivered_fps": 6.1996900154992245,
+      "latency_samples": 12,
+      "latency_median_ms": 140.60000000009313
+    }
+  }
+}

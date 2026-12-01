@@ -1,0 +1,130 @@
+{
+  "scope": "server action + synchronous Render; excludes websocket, browser decode/display",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "logical_cpus": 16,
+  "cpu_model": "12th Gen Intel(R) Core(TM) i7-1260P",
+  "viewport": [
+    512,
+    512
+  ],
+  "frames": 10,
+  "initial_rss_mb": 118.44140625,
+  "cycles": [
+    {
+      "wall_s": 1.5392774409999674,
+      "cpu_s": 1.4147079809999998,
+      "rss_mb": 773.64453125,
+      "steady_rss_mb": 799.421875,
+      "gpu": {
+        "render_ns": 2270643440,
+        "resident_shared_mb": 685.34375
+      },
+      "previous_hu_released": null
+    },
+    {
+      "wall_s": 2.4327465649998885,
+      "cpu_s": 2.286286213000004,
+      "rss_mb": 1378.2109375,
+      "steady_rss_mb": 804.32421875,
+      "gpu": {
+        "render_ns": 2451442760,
+        "resident_shared_mb": 1262.66015625
+      },
+      "previous_hu_released": true
+    },
+    {
+      "wall_s": 2.5203815620000114,
+      "cpu_s": 2.440396714000002,
+      "rss_mb": 1380.9453125,
+      "steady_rss_mb": 807.96484375,
+      "gpu": {
+        "render_ns": 2614598012,
+        "resident_shared_mb": 691.73046875
+      },
+      "previous_hu_released": true
+    }
+  ],
+  "render": {
+    "slice": {
+      "first_frame_s": 0.05711391799991361,
+      "median_ms": 8.894932999965022,
+      "p95_ms": 12.448151900002811,
+      "fps": 108.36801561383233,
+      "cpu_percent_one_core": 141.35936405335733,
+      "rss_mb": 796.02734375,
+      "gpu": {
+        "render_ns": 11666512,
+        "resident_shared_mb": 136.6328125
+      },
+      "gpu_render_busy_percent": 10.203767630814719
+    },
+    "full_mip": {
+      "first_frame_s": 3.991906699999845,
+      "median_ms": 8.827621000136787,
+      "p95_ms": 11.090928100088602,
+      "fps": 110.12515691010907,
+      "cpu_percent_one_core": 119.05946882876928,
+      "rss_mb": 796.109375,
+      "gpu": {
+        "render_ns": 20615868,
+        "resident_shared_mb": 144.5234375
+      },
+      "gpu_render_busy_percent": 9.039006804087606
+    },
+    "slab_mip": {
+      "first_frame_s": 0.09225810200018714,
+      "median_ms": 52.3146010000346,
+      "p95_ms": 56.64371169995093,
+      "fps": 19.230864201641,
+      "cpu_percent_one_core": 830.8354540099787,
+      "rss_mb": 796.11328125,
+      "gpu": {
+        "render_ns": 30232904,
+        "resident_shared_mb": 206.64453125
+      },
+      "gpu_render_busy_percent": 1.6963483773502082
+    },
+    "composite": {
+      "first_frame_s": 0.7386996860000181,
+      "median_ms": 129.04000749995248,
+      "p95_ms": 149.36687070002108,
+      "fps": 7.68928054085554,
+      "cpu_percent_one_core": 2.339794858761168,
+      "rss_mb": 799.99609375,
+      "gpu": {
+        "render_ns": 1418184768,
+        "resident_shared_mb": 685.46875
+      },
+      "gpu_render_busy_percent": 92.61335154831812
+    },
+    "mip": {
+      "first_frame_s": 0.12136134699994727,
+      "median_ms": 77.92953350008247,
+      "p95_ms": 119.0372383999829,
+      "fps": 11.638792536393769,
+      "cpu_percent_one_core": 3.329122158259216,
+      "rss_mb": 800.40625,
+      "gpu": {
+        "render_ns": 2270643440,
+        "resident_shared_mb": 685.34375
+      },
+      "gpu_render_busy_percent": 86.53328516528101
+    }
+  },
+  "scan": {
+    "wall_s": 0.2357117940000535,
+    "cpu_s": 0.2312470729999998,
+    "rss_mb": 118.83203125
+  },
+  "shape_zyx": [
+    569,
+    512,
+    512
+  ],
+  "hu_buffer_mb": 569.0,
+  "opengl": "EGL version string:  1.5\nEGL vendor string:  Mesa Project\nOpenGL vendor string:  Intel\nOpenGL renderer string:  Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)\nOpenGL version string:  4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4",
+  "final_hu_released": true,
+  "after_close_rss_mb": 236.6953125,
+  "peak_rss_mb": 1404.86328125,
+  "nvidia_gpu": "NVIDIA driver inaccessible; Intel DRM counters are reported separately where available; dedicated VRAM not measured"
+}

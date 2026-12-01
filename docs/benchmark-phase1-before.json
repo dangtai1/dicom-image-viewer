@@ -1,0 +1,88 @@
+{
+  "scope": "server action + synchronous Render; excludes websocket, browser decode/display",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "viewport": [
+    512,
+    512
+  ],
+  "frames": 10,
+  "initial_rss_mb": 118.16796875,
+  "cycles": [
+    {
+      "wall_s": 1.9855315150000479,
+      "cpu_s": 1.9817057509999998,
+      "rss_mb": 772.8203125,
+      "previous_hu_released": null
+    },
+    {
+      "wall_s": 2.046659871999964,
+      "cpu_s": 2.045774800000004,
+      "rss_mb": 1381.12109375,
+      "previous_hu_released": true
+    },
+    {
+      "wall_s": 1.856289783999955,
+      "cpu_s": 1.807311698000035,
+      "rss_mb": 1380.77734375,
+      "previous_hu_released": true
+    }
+  ],
+  "render": {
+    "slice": {
+      "first_frame_s": 0.05557015599993065,
+      "median_ms": 10.30733299990061,
+      "p95_ms": 12.731148349951123,
+      "fps": 102.8803938261323,
+      "cpu_percent_one_core": 127.06824107960789,
+      "rss_mb": 795.3671875
+    },
+    "full_mip": {
+      "first_frame_s": 3.1295812529999694,
+      "median_ms": 2319.632236499956,
+      "p95_ms": 2514.615961800075,
+      "fps": 0.43387059745773937,
+      "cpu_percent_one_core": 1304.402107441615,
+      "rss_mb": 795.37109375
+    },
+    "slab_mip": {
+      "first_frame_s": 0.07779005299994424,
+      "median_ms": 43.54565200003435,
+      "p95_ms": 49.4323632999226,
+      "fps": 22.846954368817315,
+      "cpu_percent_one_core": 917.0918255264636,
+      "rss_mb": 795.37109375
+    },
+    "composite": {
+      "first_frame_s": 0.7066154159999769,
+      "median_ms": 128.58455250000134,
+      "p95_ms": 151.9569340999169,
+      "fps": 7.606932687645539,
+      "cpu_percent_one_core": 2.179462512544781,
+      "rss_mb": 799.23046875
+    },
+    "mip": {
+      "first_frame_s": 0.1271272940000472,
+      "median_ms": 76.6537205000759,
+      "p95_ms": 106.5514272500195,
+      "fps": 12.327515240470976,
+      "cpu_percent_one_core": 3.2460014308220217,
+      "rss_mb": 799.640625
+    }
+  },
+  "scan": {
+    "wall_s": 0.23336903999984315,
+    "cpu_s": 0.2322957830000001,
+    "rss_mb": 118.60546875
+  },
+  "shape_zyx": [
+    569,
+    512,
+    512
+  ],
+  "hu_buffer_mb": 569.0,
+  "opengl": "EGL version string:  1.5\nEGL vendor string:  Mesa Project\nOpenGL vendor string:  Intel\nOpenGL renderer string:  Mesa Intel(R) Iris(R) Xe Graphics (ADL GT2)\nOpenGL version string:  4.6 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.4",
+  "final_hu_released": true,
+  "after_close_rss_mb": 237.4609375,
+  "peak_rss_mb": 1404.265625,
+  "nvidia_gpu": "NVIDIA driver inaccessible; Intel DRM counters are reported separately where available; dedicated VRAM not measured"
+}
