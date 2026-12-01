@@ -78,18 +78,16 @@ def configure_slice_interaction(
     return style
 
 
-def configure_volume_interaction(interactor, renderer, *, on_end, mouse_mode=lambda: "rotate", on_reset=None, on_clip=None):
+def configure_volume_interaction(interactor, renderer, *, on_end, mouse_mode=lambda: "rotate", on_reset=None):
     """Standard trackball: left rotate, middle pan, right/wheel dolly."""
     style = vtkInteractorStyleTrackballCamera()
     style.SetDefaultRenderer(renderer)
     gesture = "rotate"
-    previous_y = 0
 
     def left_down(obj, _):
-        nonlocal gesture, previous_y
+        nonlocal gesture
         gesture = mouse_mode()
-        previous_y = interactor.GetEventPosition()[1]
-        if gesture == "clip":
+        if gesture == "lasso":
             return
         if gesture == "pan":
             obj.OnMiddleButtonDown()
@@ -100,7 +98,7 @@ def configure_volume_interaction(interactor, renderer, *, on_end, mouse_mode=lam
 
     def left_up(obj, _):
         nonlocal gesture
-        if gesture == "clip":
+        if gesture == "lasso":
             gesture = "rotate"
             on_end()
             return
@@ -112,13 +110,7 @@ def configure_volume_interaction(interactor, renderer, *, on_end, mouse_mode=lam
             obj.OnLeftButtonUp()
 
     def move(obj, _):
-        nonlocal previous_y
-        if gesture == "clip":
-            y = interactor.GetEventPosition()[1]
-            if on_clip is not None:
-                on_clip(y - previous_y)
-            previous_y = y
-        else:
+        if gesture != "lasso":
             obj.OnMouseMove()
 
     def on_char(*_):

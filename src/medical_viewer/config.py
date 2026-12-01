@@ -32,7 +32,7 @@ def parse_config(argv: Sequence[str] | None = None) -> AppConfig:
     parser.add_argument("--port", type=int, default=defaults.port, help="HTTP port (default: %(default)s)")
     parser.add_argument(
         "--data-dir", type=Path, default=defaults.data_dir,
-        help="Local dataset directory (default: ./data); load it from the UI",
+        help="Root containing patient folders (default: ./data); open a patient from the UI",
     )
     parser.add_argument(
         "--server", action="store_true",

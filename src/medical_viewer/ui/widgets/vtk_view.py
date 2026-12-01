@@ -3,10 +3,11 @@
 from trame.widgets.vtk import VtkRemoteView
 
 
-def build_vtk_view(render_window, *, ref="axial_view") -> VtkRemoteView:
+def build_vtk_view(render_window, *, ref="axial_view", visible=None) -> VtkRemoteView:
     return VtkRemoteView(
         render_window,
         ref=ref,
+        v_if=visible,
         interactive_ratio=1,
         still_ratio=1,
         interactive_quality=80,

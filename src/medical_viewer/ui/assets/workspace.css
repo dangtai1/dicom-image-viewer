@@ -1,0 +1,83 @@
+/* M10: imaging workspaces occupy the viewport; settings use a collapsible rail. */
+.viewer-shell {
+  height: calc(100dvh - 48px);
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  overflow: hidden;
+  background: #090e18;
+  color: #e5eaf3;
+  color-scheme: dark;
+}
+.workspace { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: 8px; }
+.workspace-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  flex: 0 0 auto;
+  border: 1px solid #293346;
+  border-radius: 8px;
+  background: #151e2d;
+}
+.workspace-toolbar .toolbar-select { flex: 0 1 155px; min-width: 135px; }
+.workspace-toolbar .v-field { font-size: 13px; }
+.workspace-toolbar .v-btn { text-transform: none; letter-spacing: normal; }
+.workspace-toolbar .v-btn-toggle { flex: 0 0 auto; }
+.workspace-body { display: flex; flex: 1; min-height: 0; min-width: 0; gap: 8px; }
+.image-grid { flex: 1; min-width: 0; min-height: 0; display: grid; gap: 8px; }
+.image-grid.overview { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+.image-grid.expanded { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.image-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid #303b4e;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+.image-card.active-plane { border-color: #58b5ed; }
+.image-header { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 8px; background: #141c29; flex: 0 0 auto; user-select: none; }
+.image-title { font-size: 14px; font-weight: 600; }
+.plane-axial .image-title { color: #f69b9b; }
+.plane-coronal .image-title { color: #9cdda7; }
+.plane-sagittal .image-title { color: #9cc4fa; }
+.image-readout { font-size: 11px; color: #abb8cb; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.image-viewport { position: relative; flex: 1; min-height: 0; min-width: 0; background: #000; outline: none; }
+.image-viewport:focus-visible { outline: 2px solid #58b5ed; outline-offset: -2px; }
+.orientation-label { color: #d8e1ed; font-size: 12px; pointer-events: none; z-index: 1; text-shadow: 0 1px 2px #000; }
+.slice-position { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 32px; background: #101827; }
+.slice-position .v-input { min-width: 0; }
+.slice-position .v-input__control { min-height: 26px; }
+.volume-card { flex: 1; }
+.lasso-overlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; cursor: crosshair; touch-action: none; outline: none; }
+.lasso-overlay:focus-visible { outline: 2px solid #5ee7ff; outline-offset: -2px; }
+.lasso-hint { position: absolute; bottom: 12px; left: 12px; padding: 5px 9px; border-radius: 4px; background: #101827cc; color: #d4efff; font-size: 12px; pointer-events: none; z-index: 3; }
+.lasso-busy { position: absolute; inset: 0; z-index: 4; background: #090e1866; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 14px; cursor: progress; }
+.lasso-notice { flex: 0 0 auto; font-size: 12px; color: #b6c2d3; padding: 3px 8px; }
+.context-panel { width: 288px; flex: 0 0 288px; min-height: 0; overflow-y: auto; padding: 16px; background: #151e2d; border: 1px solid #303b4e; border-radius: 8px; }
+.panel-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+.panel-subtitle { font-size: 13px; margin: 20px 0 8px; }
+.panel-hint { font-size: 13px; line-height: 1.6; color: #b6c2d3; margin: 12px 0; }
+.panel-readout { font-size: 12px; color: #b6c2d3; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
+.context-panel .v-label { font-size: 12px; }
+.context-panel .v-btn { text-transform: none; letter-spacing: normal; }
+@media (max-width: 1100px) {
+  .image-grid.overview { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .overview .plane-axial { grid-row: span 2; }
+  .context-panel { width: 260px; flex-basis: 260px; }
+}
+@media (max-width: 700px) {
+  .viewer-shell { min-height: 620px; overflow-y: auto; }
+  .workspace-body { position: relative; }
+  .context-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 3; width: min(288px, 90vw); box-shadow: -8px 0 24px #0008; }
+  .workspace-toolbar { gap: 4px; }
+  .workspace-toolbar .v-spacer { display: none; }
+  .image-header { gap: 2px; padding: 3px 4px; }
+  .image-header .image-readout { display: none; }
+}

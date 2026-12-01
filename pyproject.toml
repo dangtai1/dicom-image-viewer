@@ -25,4 +25,4 @@ where = ["src"]
 include = ["medical_viewer*"]
 
 [tool.setuptools.package-data]
-medical_viewer = ["ui/assets/*.js"]
+medical_viewer = ["ui/assets/*.js", "ui/assets/*.css"]

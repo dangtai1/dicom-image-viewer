@@ -1,5 +1,7 @@
 # M09 — Phase 1 integration and performance
 
+> Báo cáo M09 bên dưới ghi lại milestone cũ. Clipping hiện tại đã được thay bằng Freeform M11; xem [benchmark mask M11](freeform-clipping.md).
+
 Đo ngày 2026-12-01 trên Intel Core i7-1260P (16 logical CPU), Intel Iris Xe/Mesa EGL. Bộ CT local 569 × 512 × 512, HU float32 569 MiB. Báo cáo chỉ giữ thống kê, không lưu UID, đường dẫn nguồn hoặc ảnh bệnh nhân.
 
 ## Phạm vi tích hợp

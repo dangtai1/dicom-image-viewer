@@ -9,6 +9,7 @@ from medical_viewer.config import AppConfig
 from medical_viewer.controllers.dataset import DatasetController
 from medical_viewer.controllers.mpr import MprController
 from medical_viewer.controllers.volume import VolumeController
+from medical_viewer.controllers.workspace import WorkspaceController
 from medical_viewer.rendering.scene import Scene
 from medical_viewer.ui.layout import build_layout
 from medical_viewer.ui.state import initialize_state
@@ -21,26 +22,28 @@ class MedicalViewerApp:
         self.config = config
         self.server = get_server(server, client_type="vue3")
         self.server.enable_module({"serve": {"viewer-diagnostics": str(Path(__file__).parent / "ui/assets")},
-                                   "scripts": ["viewer-diagnostics/profile.js"]})
+                                   "scripts": ["viewer-diagnostics/profile.js", "viewer-diagnostics/lasso.js"],
+                                   "styles": ["viewer-diagnostics/workspace.css"]})
         initialize_state(self.server.state, config)
         self.mpr = MprViewer()
         self.slice_viewer = self.mpr.viewers["axial"]
         self.scene = self.slice_viewer.scene
         self.volume_renderer = VolumeRenderer(Scene())
+        self.workspace = WorkspaceController(self.server.state, self._render_views)
         self.slice = MprController(self.server.state, self.mpr, self.update_mpr_views)
         self.volume = VolumeController(self.server.state, self.volume_renderer, self.update_volume_view)
         self.dataset = DatasetController(self.server.state, on_loaded=self.set_image)
         self.ui, self.remote_views = build_layout(
             self.server,
-            scan_callback=self.dataset.scan_directory,
+            open_callback=self.dataset.open_patient,
+            refresh_callback=self.dataset.refresh_patients,
+            browse_callback=self.dataset.show_patient_browser,
             load_callback=self.dataset.load_selected_series,
+            workspace=self.workspace,
             mpr=self.mpr, controller=self.slice,
             volume_renderer=self.volume_renderer, volume_controller=self.volume,
         )
         self.remote_view = self.remote_views["axial"]
-        for viewer in self.mpr.viewers.values():
-            self.server.controller.on_server_ready.add(viewer.scene.initialize)
-        self.server.controller.on_server_ready.add(self.volume_renderer.scene.initialize)
         self.server.controller.on_server_ready.add(self.update_views)
         self.server.controller.on_server_exited.add(self.close)
 
@@ -49,17 +52,24 @@ class MedicalViewerApp:
         self.volume.set_image(image)
 
     def update_mpr_views(self, **_) -> None:
-        for name in self.mpr.viewers:
-            self.remote_views[name].update()
+        self.workspace.render(self.mpr.viewers)
 
     def update_volume_view(self, **_) -> None:
-        self.remote_views["volume"].update()
+        self.workspace.render(("volume",))
 
     def update_views(self, **_) -> None:
-        for view in self.remote_views.values():
-            view.update()
+        self.workspace.render((*self.mpr.viewers, "volume"))
+
+    def _render_views(self, names) -> None:
+        for name in names:
+            if self.server.protocol:
+                viewer = self.volume_renderer if name == "volume" else self.mpr.viewers[name]
+                viewer.scene.initialize()
+            self.remote_views[name].update()
 
     def close(self, **_) -> None:
+        self.workspace.close()
+        self.volume.close()
         self.volume_renderer.close()
         self.mpr.close()
         self.dataset.close()

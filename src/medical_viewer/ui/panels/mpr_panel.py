@@ -1,108 +1,88 @@
-"""Three linked anatomical images with shared W/L and independent cameras."""
+"""2D overview and expanded planes share cameras, input and controls."""
 
 from functools import partial
 
 from trame.widgets import html, vuetify3
 
-from medical_viewer.ui.widgets.controls import build_window_level_controls
+from medical_viewer.ui.toolbar import build_2d_toolbar
 from medical_viewer.ui.widgets.vtk_view import build_vtk_view
-from medical_viewer.visualization.mip_viewer import MIN_SLAB_MM, PROJECTION_MODES
-from medical_viewer.ui.panels.volume_panel import build_volume_panel
+from medical_viewer.visualization.mip_viewer import MIN_SLAB_MM
+from medical_viewer.visualization.window_level import WINDOW_WIDTH_RANGE, WINDOW_LEVEL_RANGE
 
-ORIENTATION_LABELS = {
-    "axial": ("A", "P", "R", "L"),
-    "coronal": ("S", "I", "R", "L"),
-    "sagittal": ("S", "I", "A", "P"),
-}
+ORIENTATION_LABELS = {"axial": ("A", "P", "R", "L"), "coronal": ("S", "I", "R", "L"), "sagittal": ("S", "I", "A", "P")}
 
 
-def build_mpr_panel(mpr, controller, volume_renderer, volume_controller):
+def _settings(controller, workspace):
+    with html.Aside(v_show="panel_2d !== ''", classes="context-panel", aria_label="Cài đặt 2D", __properties=["aria_label"]):
+        with html.Div(v_show="panel_2d === 'window'"):
+            html.H2("Window / Level", classes="panel-title")
+            for label, key, limits in (("Window Width (WW)", "window_width", WINDOW_WIDTH_RANGE),
+                                       ("Window Level (WL)", "window_level", WINDOW_LEVEL_RANGE)):
+                vuetify3.VSlider(label=label, name=label, v_model=(key,), min=limits[0], max=limits[1], step=1,
+                                thumb_label=True, hide_details=True, disabled=("dataset_busy",))
+            html.P("WW {{ window_width }} · WL {{ window_level }} HU", classes="panel-readout")
+            vuetify3.VBtn("Reset Window/Level", click=controller.reset_window_level, variant="tonal", size="small", disabled=("dataset_busy",))
+        with html.Div(v_show="panel_2d === 'projection'"):
+            html.H2("MIP / Slab", classes="panel-title")
+            html.P("Chọn Full MIP hoặc Thin Slab MIP trên toolbar.", classes="panel-hint")
+            vuetify3.VSlider(label="Độ dày Slab (mm)", name="Độ dày Slab (mm)", v_model=("slab_thickness_mm",),
+                            min=MIN_SLAB_MM, max=("slab_max_mm",), step=.1, thumb_label=True, hide_details=True,
+                            disabled=("dataset_busy || projection_mode !== 'slab_mip'",))
+            html.P("{{ slab_thickness_mm.toFixed(1) }} mm", v_if="projection_mode === 'slab_mip'", classes="panel-readout")
+            html.P("MIP chiếu theo hướng của từng khung. Crosshair giữ vị trí tham chiếu, không biểu thị độ sâu điểm sáng nhất.", classes="panel-hint")
+        with html.Div(v_show="panel_2d === 'help'"):
+            html.H2("Thao tác 2D", classes="panel-title")
+            html.P("Cuộn: đổi lát cắt. Chuột giữa: pan. Chuột phải: zoom.", classes="panel-hint")
+            html.P("Chọn Crosshair rồi bấm hoặc kéo trên ảnh để đồng bộ ba mặt phẳng.", classes="panel-hint")
+            html.P("W/L: kéo ngang đổi WW, kéo dọc đổi WL. Nhấp đúp tiêu đề khung để phóng lớn hoặc về Overview.", classes="panel-hint")
+        vuetify3.VBtn("Đóng cài đặt 2D", click="panel_2d = ''", variant="text", size="small", classes="mt-4")
+
+
+def build_mpr_panel(mpr, controller, workspace):
     views = {}
-    with vuetify3.VCard(variant="outlined", classes="mb-3"):
-        with vuetify3.VCardText():
-            html.H2("MPR / MIP — Ba mặt phẳng giải phẫu", classes="text-h6 mb-3")
-            with html.Div(classes="d-flex align-center flex-wrap ga-3 mb-3"):
-                vuetify3.VSelect(
-                    label="Chế độ hiển thị", v_model=("projection_mode",),
-                    items=("projection_options", [{"title": title, "value": mode}
-                                                  for mode, title in PROJECTION_MODES.items()]),
-                    disabled=("!slice_ready || dataset_busy",), hide_details=True,
-                    density="compact", style="min-width: 180px;",
-                )
-                vuetify3.VSlider(
-                    label="Độ dày Slab (mm)", name="Độ dày Slab (mm)",
-                    v_model=("slab_thickness_mm",), min=MIN_SLAB_MM,
-                    max=("slab_max_mm",), step=.1, thumb_label=True,
-                    disabled=("!slice_ready || dataset_busy || projection_mode !== 'slab_mip'",),
-                    hide_details=True, style="min-width: 240px;",
-                )
-                html.Span(
-                    "{{ slab_thickness_mm.toFixed(1) }} mm", v_if="projection_mode === 'slab_mip'",
-                    role="status", __properties=["role"], classes="text-body-2",
-                )
-            html.P(
-                "MIP chiếu theo hướng của từng khung. Crosshair giữ vị trí tham chiếu, không biểu thị độ sâu điểm sáng nhất.",
-                v_if="projection_mode !== 'slice'", classes="text-caption text-medium-emphasis mb-3",
-            )
-            build_window_level_controls(controller.reset_window_level, crosshair=True)
-            html.P(
-                "LPS (mm): L {{ mpr_position_lps[0].toFixed(2) }} · P {{ mpr_position_lps[1].toFixed(2) }} · S {{ mpr_position_lps[2].toFixed(2) }}",
-                v_if="slice_ready", role="status", __properties=["role"],
-            )
-            html.P(
-                "Crosshair: chọn chế độ rồi bấm/kéo trên ảnh · Cuộn: đổi vị trí mặt phẳng · Chuột giữa: pan · Chuột phải: zoom",
-                classes="text-caption text-medium-emphasis mt-2",
-            )
-            html.P(
-                "Window/Level: kéo ngang đổi WW (4 HU/pixel), kéo lên tăng WL (2 HU/pixel).",
-                classes="text-caption text-medium-emphasis",
-            )
-    with vuetify3.VRow():
-        for name, viewer in mpr.viewers.items():
-            title = name.title()
-            with vuetify3.VCol(cols=12, md=6):
-                with vuetify3.VCard(variant="outlined"):
-                    with vuetify3.VCardText(classes="pa-3"):
-                        html.H3(title, classes="text-h6 mb-2")
-                        html.P(
-                            "{{ " + name + "_position.toFixed(2) }} mm · Zoom {{ Math.round(" + name + "_zoom_percent) }}%",
-                            v_if="slice_ready", role="status", __properties=["role"],
-                            classes="text-caption mb-2",
-                        )
-                        with html.Div(classes="d-flex flex-wrap ga-1 mb-2"):
-                            for label, callback in (
-                                ("Phóng to", partial(controller.zoom_plane, name, 1.2)),
-                                ("Thu nhỏ", partial(controller.zoom_plane, name, 1 / 1.2)),
-                                ("Reset Camera", partial(controller.reset_plane_camera, name)),
+    disabled = "!slice_ready || dataset_busy"
+    with html.Section(v_show="active_workspace === '2d'", classes="workspace", aria_label="2D Viewer", __properties=["aria_label"]):
+        build_2d_toolbar(controller, workspace)
+        with html.Div(classes="workspace-body"):
+            with html.Div(classes=("mpr_layout === 'overview' ? 'image-grid overview' : 'image-grid expanded'",)):
+                for name, viewer in mpr.viewers.items():
+                    title = name.title()
+                    with html.Div(
+                        v_show=f"mpr_layout === 'overview' || mpr_layout === '{name}'",
+                        classes=(f"'image-card plane-{name}' + (active_plane === '{name}' ? ' active-plane' : '')",),
+                        focusin=partial(workspace.focus_plane, name),
+                        mousedown=partial(workspace.focus_plane, name),
+                    ):
+                        toggle = lambda _name=name: workspace.show_overview() if workspace.state.mpr_layout == _name else workspace.expand_plane(_name)
+                        with html.Div(classes="image-header", dblclick=toggle):
+                            html.H2(title, classes="image-title")
+                            html.Span("{{ Math.round(" + name + "_zoom_percent) }}%", classes="image-readout")
+                            vuetify3.VSpacer()
+                            for label, icon, action in (
+                                (f"Phóng to {title}", "mdi-magnify-plus-outline", partial(controller.zoom_plane, name, 1.2)),
+                                (f"Thu nhỏ {title}", "mdi-magnify-minus-outline", partial(controller.zoom_plane, name, 1 / 1.2)),
+                                (f"Reset Camera {title}", "mdi-camera-retake-outline", partial(controller.reset_plane_camera, name)),
                             ):
-                                vuetify3.VBtn(
-                                    label, click=callback, size="x-small", variant="tonal",
-                                    aria_label=f"{label} {title}", __properties=["aria_label"],
-                                    disabled=("!slice_ready || dataset_busy",),
-                                )
-                        with html.Div(
-                            role="region", aria_label=f"Khung ảnh {title}", tabindex=0,
-                            __properties=["role", "aria_label"],
-                            style="height: clamp(220px, 28vh, 320px); position: relative; background: #000;",
-                        ):
-                            views[name] = build_vtk_view(viewer.scene.render_window, ref=f"{name}_view")
-                            for text, position in zip(
-                                ORIENTATION_LABELS[name],
-                                ("top: 4px; left: 50%;", "bottom: 4px; left: 50%;",
-                                 "top: 50%; left: 4px;", "top: 50%; right: 4px;"),
-                            ):
-                                html.Span(text, style=f"position: absolute; {position} color: #fff; pointer-events: none;")
-                            html.Div(
-                                "Nạp CT series để xem MPR.", v_if="!slice_ready",
-                                style="position: absolute; inset: 0; display: grid; place-items: center; color: #aaa; pointer-events: none;",
+                                vuetify3.VBtn(icon=icon, click=action, size="x-small", variant="text", disabled=(disabled,),
+                                             aria_label=label, __properties=["aria_label"])
+                            vuetify3.VBtn(
+                                icon=("mpr_layout === 'overview' ? 'mdi-arrow-expand' : 'mdi-arrow-collapse'",),
+                                click=toggle, size="x-small", variant="text", disabled=(disabled,),
+                                aria_label=(f"mpr_layout === 'overview' ? 'Phóng lớn {title}' : 'Overview từ {title}'",),
+                                __properties=["aria_label"],
                             )
-                        vuetify3.VSlider(
-                            label=f"Vị trí {title} (mm)", name=f"Vị trí {title} (mm)",
-                            v_model=(f"{name}_position",), min=(f"{name}_min",),
-                            max=(f"{name}_max",), step=0,
-                            disabled=(f"!slice_ready || dataset_busy || {name}_max - {name}_min < 1e-8",), hide_details=True,
-                            classes="mt-3",
-                        )
-        with vuetify3.VCol(cols=12, md=6):
-            views["volume"] = build_volume_panel(volume_renderer, volume_controller)
+                        with html.Div(role="region", aria_label=f"Khung ảnh {title}", tabindex=0,
+                                      __properties=["role", "aria_label"], classes="image-viewport"):
+                            views[name] = build_vtk_view(viewer.scene.render_window, ref=f"{name}_view",
+                                                         visible=f"visible_views.includes('{name}')")
+                            for text, position in zip(ORIENTATION_LABELS[name],
+                                ("top: 6px; left: 50%;", "bottom: 6px; left: 50%;", "top: 50%; left: 8px;", "top: 50%; right: 8px;")):
+                                html.Span(text, classes="orientation-label", style=f"position: absolute; {position}")
+                        with html.Div(classes="slice-position"):
+                            vuetify3.VSlider(name=f"Vị trí {title} (mm)", aria_label=f"Vị trí {title} (mm)",
+                                            __properties=["aria_label"], v_model=(f"{name}_position",), min=(f"{name}_min",),
+                                            max=(f"{name}_max",), step=0, hide_details=True, density="compact",
+                                            disabled=(f"{disabled} || {name}_max - {name}_min < 1e-8",))
+                            html.Span("{{ " + name + "_position.toFixed(1) }} mm", classes="image-readout")
+            _settings(controller, workspace)
     return views

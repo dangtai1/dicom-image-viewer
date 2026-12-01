@@ -29,6 +29,8 @@ class Phase1IntegrationTests(unittest.IsolatedAsyncioTestCase):
                 view.update=frames[name]
             await app.dataset.scan_directory()
             await app.dataset.load_selected_series()
+            with state:
+                state.patient_browser_visible = False
             for mode in ('slice','full_mip','slab_mip','slice'):
                 with state:
                     state.projection_mode=mode
@@ -42,14 +44,19 @@ class Phase1IntegrationTests(unittest.IsolatedAsyncioTestCase):
             frames['volume'].assert_not_called()
             app.slice.step_plane('axial',1)
             point=app.mpr.position_lps.copy()
+            app.workspace.select_workspace('3d')
+            with state:
+                state.volume_mouse_mode = 'lasso'
+            polygon = [[0, 0], [.5, 0], [.5, 1], [0, 1]]
+            token = app.volume.begin_lasso(*app.volume_renderer.scene.render_window.GetSize())
+            self.assertTrue(await app.volume.apply_lasso(token, polygon))
             for f in frames.values(): f.reset_mock()
             for mode in ('composite','mip'):
                 with state:
                     state.volume_render_mode=mode
-                    state.clip_enabled=True
-                    state.clip_orientation='Sagittal'
                 app.volume_renderer.scene.render()
-                self.assertEqual(app.volume_renderer.mapper.GetNumberOfClippingPlanes(),1)
+                self.assertIsNotNone(app.volume_renderer.mapper.GetMaskInput())
+                self.assertEqual(app.volume_renderer.mapper.GetNumberOfClippingPlanes(),0)
                 np.testing.assert_allclose(app.mpr.position_lps,point)
             for name in app.mpr.viewers: frames[name].assert_not_called()
             self.assertGreater(frames['volume'].call_count,0)
@@ -57,7 +64,8 @@ class Phase1IntegrationTests(unittest.IsolatedAsyncioTestCase):
             color=app.volume_renderer.property.GetRGBTransferFunction()
             app.volume.set_settings(*app.volume_renderer.settings)
             self.assertIs(color,app.volume_renderer.property.GetRGBTransferFunction())
-            app.volume.set_clipping(True,'Sagittal',app.volume_renderer.clipping.position,False)
+            token = app.volume.begin_lasso(*app.volume_renderer.scene.render_window.GetSize())
+            self.assertFalse(await app.volume.apply_lasso(token, polygon))
             for f in frames.values(): f.assert_not_called()
             old=weakref.ref(app.dataset.volume.data)
             await app.dataset.load_selected_series()
@@ -65,7 +73,8 @@ class Phase1IntegrationTests(unittest.IsolatedAsyncioTestCase):
             app.volume_renderer.scene.render()
             gc.collect()
             self.assertIsNone(old(), 'old HU buffer retained after replacement and pipeline update')
-            self.assertFalse(state.clip_enabled)
+            self.assertEqual(state.clip_undo_count, 0)
+            self.assertIsNone(app.volume_renderer.mapper.GetMaskInput())
             self.assertEqual(state.projection_mode,'slice')
             current=weakref.ref(app.dataset.volume.data)
             app.close()

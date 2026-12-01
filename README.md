@@ -2,7 +2,7 @@
 
 Ứng dụng Trame hỗ trợ xem CT DICOM theo ba mặt phẳng Axial, Coronal, Sagittal và dựng hình thể tích 3D trực tiếp bằng VTK.
 
-Đã triển khai **M00–M09**: server Trame, nạp DICOM thành volume HU và hiển thị đồng thời ba hướng giải phẫu bằng remote rendering. Có MPR, Full Volume MIP, Thin Slab MIP, crosshair liên kết qua LPS, cuộn/zoom/pan, Window/Level, preset và reset. Khung Volume 3D có Composite/MIP 3D, transfer function, màu sắc, độ đục, Shading và camera riêng.
+Đã triển khai **M00–M11**: danh sách bệnh nhân, hai workspace **2D Viewer** và **3D Viewer**, nạp DICOM thành volume HU và remote rendering. 2D có Overview ba mặt phẳng, phóng lớn từng khung, MPR/MIP, crosshair, Window/Level và camera riêng. 3D có Composite/MIP, preset, màu sắc, độ đục, Shading và Freeform Clipping. Các cài đặt nằm trong panel đóng/mở theo ngữ cảnh; chuyển tab giữ trạng thái và chỉ render viewport đang hiển thị.
 
 ## Cài đặt
 
@@ -25,7 +25,7 @@ Hoặc dùng entry point sau khi cài đặt:
 .venv/bin/medical-viewer
 ```
 
-Mặc định server chạy tại `http://127.0.0.1:8080` và tự mở trình duyệt. Dữ liệu chỉ được đọc khi người dùng quét và nạp series.
+Mặc định server chạy tại `http://127.0.0.1:8080` và tự mở trình duyệt ở trang **Danh sách bệnh nhân**. Trang này liệt kê các thư mục con trực tiếp trong `data/`, lấy tên thư mục làm ID. Ảnh DICOM chỉ được quét và nạp khi nhấp đúp vào một bệnh nhân.
 
 Để chạy mà không tự mở trình duyệt, đổi host/port hoặc cấu hình thư mục dữ liệu:
 
@@ -39,16 +39,18 @@ Truy cập `http://127.0.0.1:8081` sau khi server khởi động. Dừng server 
 | --- | --- | --- |
 | `--host` | `127.0.0.1` | Địa chỉ server lắng nghe |
 | `--port` | `8080` | Cổng HTTP, từ 1 đến 65535 |
-| `--data-dir` | `./data` | Thư mục dữ liệu ban đầu trên giao diện, tính theo thư mục chạy lệnh |
+| `--data-dir` | `./data` | Thư mục gốc chứa các thư mục bệnh nhân, tính theo thư mục chạy lệnh |
 | `--server` | Không bật | Tắt tự mở trình duyệt |
 
 Không cần có thư mục dữ liệu hoặc file DICOM để khởi động server. Dữ liệu local trong `data/` được bỏ qua bởi Git.
 
 ## Nạp DICOM — M01
 
-1. Nhập đường dẫn thư mục DICOM trên máy chạy server, rồi bấm **Quét thư mục**.
-2. Chọn series cần xử lý. Nếu chỉ có một series, giao diện chọn sẵn; nếu có nhiều series, cần chọn rõ ràng.
-3. Bấm **Nạp series**. Kết quả hiển thị kích thước volume, spacing, origin và khoảng giá trị HU.
+1. Chạy `.venv/bin/python -m medical_viewer`. Trang đầu liệt kê mỗi thư mục con trong `data/` thành một bệnh nhân. Ví dụ `data/e1a1bccc-20d29d26-a62f8ebd-75873338-70cb38b6/` hiện ID `e1a1bccc-20d29d26-a62f8ebd-75873338-70cb38b6`.
+2. Nhấp đúp vào ID (hoặc chọn dòng và nhấn Enter). Ứng dụng tự quét DICOM trong thư mục và các thư mục con, nạp ảnh rồi chuyển sang màn hình MPR/3D. Nếu có nhiều series, mặc định mở series CT có nhiều ảnh nhất; có thể chọn series khác rồi bấm **Nạp series**.
+3. Bấm **Danh sách bệnh nhân** để quay lại và mở người khác. Thêm thư mục bệnh nhân mới rồi bấm **Làm mới** để cập nhật danh sách mà không cần khởi động lại server.
+
+Thư mục dữ liệu rỗng hoặc chưa tồn tại vẫn cho phép khởi động và hiển thị danh sách rỗng. File ở thư mục gốc và thư mục liên kết (symlink) không được liệt kê như bệnh nhân. Mỗi lần mở chỉ nạp ảnh của một bệnh nhân.
 
 M01 hỗ trợ DICOM Part 10 CT Image Storage, một frame mỗi file, pixel monochrome 16-bit và stack đều, không có shear. Loader quét đệ quy không phụ thuộc đuôi file, báo số file bị bỏ qua hoặc lỗi header, kiểm tra tính nhất quán rồi sắp xếp theo vị trí không gian. Slope/intercept được áp dụng riêng cho từng lát cắt.
 
@@ -120,7 +122,7 @@ Hai slider **Window Width (WW)** và **Window Level (WL)** thay đổi độ tư
 | Soft Tissue (mặc định) | 400 | 40 |
 | CTA | 700 | 200 |
 
-Chọn **Window/Level** trong **Kéo chuột trái**, rồi kéo trên ảnh: sang phải tăng WW (4 HU/pixel), sang trái giảm WW; kéo lên tăng WL (2 HU/pixel), kéo xuống giảm WL. Chuột giữa vẫn pan, chuột phải zoom, cuộn vẫn đổi lát. Chọn **Pan** để khôi phục thao tác chuột trái ban đầu.
+Trong **2D Viewer**, bấm công cụ **W/L** rồi kéo trên ảnh: sang phải tăng WW (4 HU/pixel), sang trái giảm WW; kéo lên tăng WL (2 HU/pixel), kéo xuống giảm WL. Nút **Window/Level** mở panel hai slider. Chuột giữa vẫn pan, chuột phải zoom, cuộn vẫn đổi lát. Chọn **Pan** để khôi phục thao tác chuột trái ban đầu.
 
 Slider, preset và kéo chuột luôn đồng bộ. Giá trị ngoài preset hiển thị **Tùy chỉnh**. **Reset Window/Level** đưa về 400/40 HU, giữ lát hiện tại và camera; **Reset Camera** giữ WW/WL. Phím **R** khi tương tác trong khung ảnh cũng reset WW/WL. Các control bị khóa khi chưa có ảnh hoặc đang nạp dữ liệu.
 
@@ -128,7 +130,7 @@ Window/Level chỉ thay đổi thuộc tính hiển thị `vtkImageProperty`; kh
 
 ## MPR — M05
 
-Sau khi nạp series, **Axial**, **Coronal** và **Sagittal** cùng dùng một volume HU và giao nhau tại tâm vật lý của volume. Từ M07, màn hình rộng hiển thị lưới 2 × 2: Axial, Coronal, Sagittal và Volume 3D; màn hình nhỏ xếp các khung theo chiều dọc.
+Sau khi nạp series, **Axial**, **Coronal** và **Sagittal** cùng dùng một volume HU và giao nhau tại tâm vật lý của volume. Tab **2D Viewer** mở Overview ba mặt phẳng; màn hình rộng xếp ba cột, màn hình hẹp hơn xếp Axial bên trái và hai mặt phẳng còn lại bên phải. Nút phóng lớn trên tiêu đề khung (hoặc nhấp đúp tiêu đề) mở riêng mặt phẳng đó. Bấm **Overview** để trở lại ba khung. Volume nằm riêng trong tab **3D Viewer**.
 
 | Khung | Tọa độ mặt phẳng | Trên / dưới | Trái / phải màn hình |
 | --- | --- | --- | --- |
@@ -136,9 +138,9 @@ Sau khi nạp series, **Axial**, **Coronal** và **Sagittal** cùng dùng một 
 | Coronal | P (LPS Y) | S / I | R / L |
 | Sagittal | L (LPS X) | S / I | A / P |
 
-Tọa độ **LPS (mm)** hiển thị điểm giao chung, gồm Left, Posterior, Superior. Crosshair màu xanh dương biểu thị Axial, xanh lá biểu thị Coronal, đỏ biểu thị Sagittal.
+Vị trí LPS của từng mặt phẳng được hiển thị cạnh slider bên dưới ảnh. Crosshair màu xanh dương biểu thị Axial, xanh lá biểu thị Coronal, đỏ biểu thị Sagittal.
 
-- Chọn **Crosshair** trong **Kéo chuột trái**, rồi bấm hoặc kéo trong ảnh để chọn điểm giao. Hai mặt phẳng còn lại tự dịch đến cùng điểm LPS; điểm ngoài footprint ảnh được bỏ qua.
+- Chọn **Crosshair** trên toolbar 2D, rồi bấm hoặc kéo trong ảnh để chọn điểm giao. Hai mặt phẳng còn lại tự dịch đến cùng điểm LPS; điểm ngoài footprint ảnh được bỏ qua.
 - Slider **Vị trí … (mm)** hoặc cuộn chuột thay đổi tọa độ của khung đang thao tác, giữ hai tọa độ LPS còn lại. Cuộn lên tăng tọa độ, cuộn xuống giảm. Bước cuộn tính từ hình học voxel, kể cả spacing bất đẳng hướng và ảnh oblique.
 - Giới hạn slider/cuộn là đoạn đi qua crosshair nằm trong volume thật, không chỉ bounding box. Với ảnh oblique, giới hạn có thể thay đổi khi di chuyển crosshair. Slider bị khóa nếu đoạn đó chỉ còn một điểm.
 - **Pan**, **Window/Level**, chuột giữa pan và chuột phải zoom hoạt động ở cả ba khung. WW/WL, preset và Reset Window/Level đồng bộ tức thời cho cả ba.
@@ -149,7 +151,7 @@ MPR sử dụng mặt phẳng giải phẫu cố định, không phụ thuộc t
 
 ## MIP — M06
 
-Chọn **Chế độ hiển thị** để chuyển cả ba khung Axial, Coronal và Sagittal:
+Chọn **Chế độ 2D** để chuyển cả ba khung Axial, Coronal và Sagittal:
 
 | Chế độ | Vùng chiếu |
 | --- | --- |
@@ -157,7 +159,7 @@ Chọn **Chế độ hiển thị** để chuyển cả ba khung Axial, Coronal 
 | Full Volume MIP | Lấy HU cực đại theo từng tia xuyên toàn bộ volume |
 | Thin Slab MIP | Lấy HU cực đại trong khoảng từ `vị trí − độ dày/2` đến `vị trí + độ dày/2` |
 
-Trong **Thin Slab MIP**, slider **Độ dày Slab (mm)** chỉnh độ dày chung cho ba hướng, bước **0.1 mm**. Giá trị nhỏ nhất 0.1 mm; giá trị lớn nhất tính theo chiều dài lớn nhất của volume trong LPS, làm tròn lên 0.1 mm. Mặc định 10 mm hoặc giới hạn volume nếu nhỏ hơn. Control độ dày bị khóa khi ở Slice/Full Volume MIP, chưa nạp ảnh hoặc đang nạp.
+Trong **Thin Slab MIP**, mở panel **MIP / Slab** để chỉnh **Độ dày Slab (mm)** chung cho ba hướng, bước **0.1 mm**. Giá trị nhỏ nhất 0.1 mm; giá trị lớn nhất tính theo chiều dài lớn nhất của volume trong LPS, làm tròn lên 0.1 mm. Mặc định 10 mm hoặc giới hạn volume nếu nhỏ hơn. Control độ dày bị khóa khi ở Slice/Full Volume MIP, chưa nạp ảnh hoặc đang nạp.
 
 Slab đặt tâm tại crosshair và di chuyển khi cuộn hoặc đổi vị trí. Phần slab vượt ngoài volume không tham gia phép cực đại. Full MIP bao phủ toàn volume và giữ ảnh chiếu khi chỉ thay đổi độ sâu tham chiếu; control độ dày không ảnh hưởng chế độ này.
 
@@ -169,27 +171,35 @@ MIP lấy cực đại **trước** khi áp dụng WW/WL, dùng nội suy tuyế
 
 ## Volume Rendering — M07
 
-Khung **Volume 3D** nằm ở ô thứ tư của workspace MPR và dùng chung `vtkImageData` HU từ M02. GPU ray casting dựng trực tiếp volume trong không gian vật lý LPS, không segmentation hoặc tạo mesh.
+Khung **Volume 3D** chiếm vùng ảnh trong tab **3D Viewer** và dùng chung `vtkImageData` HU từ M02. GPU ray casting dựng trực tiếp volume trong không gian vật lý LPS, không segmentation hoặc tạo mesh.
 
 - **Preset 3D**: Bone (mặc định), Soft Tissue, CTA; mỗi preset có bảng màu và độ đục theo HU.
 - **Chế độ 3D**: Composite tổng hợp màu/độ đục dọc tia; MIP 3D lấy cường độ cực đại theo hướng nhìn camera hiện tại.
-- **Độ đục 3D**: 0% trong suốt, 100% dùng độ đục gốc của preset. Mở **Màu sắc 3D** để chỉnh hệ số đỏ/lục/lam từ 0 đến 1 trên bảng màu preset.
+- Mở panel **Hiển thị 3D** để chỉnh **Độ đục 3D**, Shading và hệ số đỏ/lục/lam từ 0 đến 1. Độ đục 0% trong suốt, 100% dùng độ đục gốc của preset.
 - **Shading 3D (Composite)** bật/tắt chiếu sáng. MIP 3D không dùng Shading; lựa chọn được giữ khi trở lại Composite.
-- **Chuột trái 3D** chọn Rotate, Pan hoặc Zoom. Chuột giữa pan; chuột phải/cuộn zoom. Nút phóng/thu dùng hệ số 1.2. **Reset Camera** hoặc phím **R** khi khung 3D nhận bàn phím khôi phục hướng nhìn, tâm và zoom.
+- Toolbar 3D chọn **Rotate**, **Pan**, **Zoom** hoặc **Lasso** cho chuột trái. Chuột giữa pan; chuột phải/cuộn zoom. Nút phóng/thu dùng hệ số 1.2. **Reset Camera 3D** hoặc phím **R** khi khung 3D nhận bàn phím khôi phục hướng nhìn, tâm và zoom.
 
 Đổi preset reset màu RGB, độ đục và Shading, giữ camera và chế độ Composite/MIP. Reset Camera giữ cấu hình hiển thị. Nạp lại dataset đưa 3D về Bone, Composite, Rotate và camera mặc định.
 
-Điều khiển 3D độc lập với WW/WL, preset 2D và điểm crosshair MPR. Transfer function chỉ thay cách hiển thị, không sửa HU hoặc sao chép volume. Browser nhận ảnh render qua `VtkRemoteView`; server cần OpenGL/EGL và bộ nhớ GPU phù hợp. Clipping được mô tả ở M08 bên dưới; benchmark bộ 569 lát được trình bày trong M09.
+Điều khiển 3D độc lập với WW/WL, preset 2D và điểm crosshair MPR. Transfer function chỉ thay cách hiển thị, không sửa HU hoặc sao chép volume. Browser nhận ảnh render qua `VtkRemoteView`; server cần OpenGL/EGL và bộ nhớ GPU phù hợp. Freeform Clipping được mô tả ở M11 bên dưới; benchmark bộ 569 lát được trình bày trong M09.
 
-## Clipping Plane — M08
+## Freeform Volume Clipping — M11
 
-Bật **Clipping Plane** trong khung Volume 3D. Chọn **Hướng cắt LPS**: Axial (Z/S), Coronal (Y/P), Sagittal (X/L); slider **Vị trí cắt (mm)** dùng tọa độ bệnh nhân. Mặc định giữ phía có tọa độ lớn hơn hoặc bằng vị trí cắt. **Invert Clipping** giữ phía nhỏ hơn hoặc bằng.
+Plane Clipping đã được thay hoàn toàn bằng lasso; không còn chọn hướng Axial/Coronal/Sagittal hoặc slider vị trí mặt phẳng.
 
-Chọn **Clip** ở **Chuột trái 3D**, kéo trực tiếp trong khung 3D: lên tăng vị trí, xuống giảm; kéo hết chiều cao viewport tương ứng toàn khoảng tọa độ volume. Slider và kéo chuột đồng bộ, clamp theo physical bounds của volume kể cả ảnh oblique. Ngoài footprint oblique có thể không có voxel trên mặt phẳng tại một số vị trí.
+1. Mở **3D Viewer**, chọn công cụ **Lasso**. Panel **Freeform Clipping** tự mở.
+2. Chọn **Remove Inside** để ẩn vùng bên trong hoặc **Remove Outside** để giữ vùng bên trong đường bao.
+3. Giữ chuột trái và vẽ trực tiếp trên ảnh. Đường bao hiển thị ngay trong lúc vẽ; thả chuột để áp dụng xuyên chiều sâu theo góc nhìn hiện tại. **Esc** hủy nét vẽ; resize/đổi cửa sổ trong lúc vẽ cũng hủy nét đang dang dở.
+4. Chọn **Rotate** để đổi góc nhìn rồi dùng **Lasso** cắt tiếp. Các vùng ẩn được cộng dồn.
+5. **Undo**, **Redo** hoặc **Reset Clipping** khôi phục vùng hiển thị. Reset không thay camera, rendering mode hay Transfer Function. Nạp dataset mới xóa mask và lịch sử cắt.
 
-Đổi hướng đặt vị trí về tâm bounds theo trục mới. Tắt clipping giữ cấu hình để bật lại. **Reset Clipping** tắt clipping, về Axial tại tâm, bỏ Invert; giữ rendering mode, preset, transfer function và camera. Nạp lại dataset cũng reset clipping. Clipping chạy được trong Composite và MIP 3D, dùng mapper hiện có, không sửa HU hoặc MPR.
+Clipping dùng mask `uint8` riêng, chạy trong Composite và MIP 3D; giữ nguyên HU và các khung MPR. Việc tạo mask chạy ở worker, có trạng thái tiến độ và khóa thao tác xung đột. Lịch sử tối đa 32 bước / 64 MiB dữ liệu nén; khi vượt giới hạn, các lần cắt cũ vẫn giữ hiệu lực và có thể khôi phục toàn bộ bằng Reset.
+
+Thiết kế hình học, kiểm tra trình duyệt và số đo volume 569 × 512 × 512: [M11 Freeform Clipping](docs/freeform-clipping.md).
 
 ## Kiểm tra
+
+Chi tiết bố cục, trạng thái và kiểm tra rendering M10: [Hai workspace 2D/3D](docs/ui-workspaces.md).
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
@@ -203,7 +213,7 @@ M04 kiểm tra preset/slider, biên WW/WL và đầu vào lỗi, kéo chuột VT
 
 M05 kiểm tra ba camera/hướng giải phẫu, dùng chung input, ảnh render oblique với HU theo tọa độ vật lý, crosshair có màu, chọn/kéo điểm liên tục, clamp trong volume oblique, cuộn/pan/zoom/reset riêng từng khung, đồng bộ WW/WL và tích hợp nạp lại dataset.
 
-M06 đối chiếu HU chiếu theo ba hướng với NumPy `max`, kiểm tra full MIP độc lập với độ sâu crosshair, slab mm tại tâm/mép volume, nội suy oblique, dữ liệu toàn HU âm, giữ HU gốc, chuyển Slice/MIP và tích hợp controller/nạp lại. M07 kiểm tra shared input, hình học oblique, transfer function, đầu vào lỗi/clamp, pixel GPU, opacity/màu/Shading, Composite/MIP, chuột/bàn phím, camera và nạp lại dataset. Toàn bộ bộ kiểm tra hiện có **111 test tổng hợp**.
+M06 đối chiếu HU chiếu theo ba hướng với NumPy `max`, kiểm tra full MIP độc lập với độ sâu crosshair, slab mm tại tâm/mép volume, nội suy oblique, dữ liệu toàn HU âm, giữ HU gốc, chuyển Slice/MIP và tích hợp controller/nạp lại. M07 kiểm tra shared input, hình học oblique, transfer function, đầu vào lỗi/clamp, pixel GPU, opacity/màu/Shading, Composite/MIP, chuột/bàn phím, camera và nạp lại dataset. Toàn bộ bộ kiểm tra hiện có **146 test tổng hợp**, gồm danh sách bệnh nhân, điều phối workspace M10 và mask/lifecycle M11.
 
 ## Integration & Performance — M09
 

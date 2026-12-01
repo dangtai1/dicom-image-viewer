@@ -1,5 +1,9 @@
 # Kiến trúc ứng dụng
 
+## M10 — Hai workspace và rendering theo viewport đang hiển thị
+
+`ui/layout.py` tạo hai tab 2D/3D; `ui/toolbar.py` dựng toolbar riêng, các panel dựng vùng ảnh và cài đặt theo ngữ cảnh. `WorkspaceController` quản lý bố cục, panel và `visible_views`; mọi cập nhật ảnh từ `MedicalViewerApp` đi qua cổng lọc visibility này. Viewport ẩn được unmount ở client, còn camera/pipeline VTK giữ ở Python. Xem [thiết kế và bằng chứng M10](ui-workspaces.md).
+
 ## M00 — Project Initialization
 
 Ứng dụng dùng Python, Trame với client Vue 3 và Vuetify 3. Dependency và entry point được khai báo trong `pyproject.toml`, sử dụng layout package `src/`.
@@ -150,16 +154,18 @@ Chi tiết pipeline, giới hạn mặt phẳng gốc và kiểm thử: [visuali
 - `visualization/volume_renderer.py`: một `vtkGPUVolumeRayCastMapper`, `vtkVolumeProperty`, `vtkVolume` và scene riêng; gắn trực tiếp input M02, camera phối cảnh theo LPS, Composite hoặc Maximum Intensity.
 - `rendering/interaction.py`: trackball camera, công cụ chuột trái Rotate/Pan/Zoom, giữa/phải/cuộn; chặn phím thoát native VTK trong web và ánh xạ R tới Reset Camera.
 - `controllers/volume.py`: điều phối `volume_*` state, preset, màu, opacity, Shading, mode và camera; không chỉnh state MPR. Chỉ gửi frame khi cấu hình thay đổi; từ chối control khi busy/no-data và khôi phục state hợp lệ khi đầu vào sai.
-- `ui/panels/volume_panel.py`: control và remote view thứ tư, ghép vào lưới 2 × 2 trong `mpr_panel.py`. Khung hẹp xếp dọc.
-- `MedicalViewerApp.set_image`: gắn cùng ảnh vào MPR và 3D sau khi nạp thành công. Callback render 2D/3D riêng; initialize/close đủ bốn scene theo vòng đời server. Mapper/actor tái sử dụng khi thay dataset.
+- `ui/panels/volume_panel.py`: workspace 3D và panel cài đặt riêng từ M10.
+- `MedicalViewerApp.set_image`: gắn cùng ảnh vào MPR và 3D sau khi nạp thành công. Callback render 2D/3D riêng; khởi tạo lười và đóng đủ bốn scene theo vòng đời server. Mapper/actor tái sử dụng khi thay dataset.
 
 VTK và voxel ở Python; GPU texture do mapper quản lý và giải phóng cùng scene. Không tạo mesh, segmentation hoặc volume HU thứ hai. Chi tiết và kiểm thử M07: [visualization.md](visualization.md).
 
-## M08 — Clipping Plane
+## M11 — Freeform Volume Clipping (thay thế M08)
 
-`rendering/clipping.py` chứa `ClippingManager`, sở hữu một `vtkPlane` trong không gian LPS và tham chiếu mapper M07. Plane được gắn/tháo trên mapper, không tạo volume khác. Axial/Coronal/Sagittal dùng pháp tuyến Z/Y/X; phía dương được giữ, Invert đảo pháp tuyến. Vị trí hữu hạn clamp theo physical bounds.
+`core/volume_mask.py` chiếu tâm voxel IJK bằng ma trận model/view/projection chụp lúc bắt đầu nét vẽ; thực hiện perspective divide, giới hạn near/far và kiểm tra polygon even-odd. Raster nhỏ giúp tra cứu nhanh; các ô sát biên được kiểm tra bằng hình học liên tục theo từng hàng cạnh. Xử lý theo chunk cố định để không tạo mảng tọa độ toàn volume.
 
-`VolumeRenderer` tạo manager một lần, reset theo input mới. `VolumeController` đồng bộ `clip_*` state, khóa control khi busy/no-data, gửi frame khi thay đổi và chuyển delta kéo chuột thành mm theo chiều cao viewport. `configure_volume_interaction` bắt riêng drag Clip để không rotate/pan/zoom camera. UI nằm trong panel 3D hiện có. Reset/toggle clipping không gọi pipeline transfer function hoặc reset camera.
+`rendering/clipping.py` sở hữu một mask `uint8` dùng chung bộ nhớ với `vtkImageData`, gắn vào binary mask input của mapper. Mỗi lần cắt lưu delta bit nén, giới hạn theo số bước và byte. Undo/Redo chỉ đổi mask; không chỉnh input HU, camera hoặc property. Reset bỏ mask và lịch sử; close bỏ owner và tài nguyên VTK.
+
+`VolumeController` quản lý token/epoch/camera snapshot, chạy chuẩn bị delta ở worker và chỉ commit khi gesture/dataset còn hợp lệ. Kết quả hoặc lỗi từ worker cũ không được cập nhật dataset mới. UI giữ preview ở canvas client; không gửi RPC cho từng điểm. Các control plane M08 và đường xử lý drag mặt phẳng đã được bỏ. Chi tiết và kiểm tra: [freeform-clipping.md](freeform-clipping.md).
 
 ## M09 — Integration, lifecycle và performance
 

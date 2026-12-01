@@ -30,6 +30,7 @@ class DatasetWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.state = self.server.state
         initialize_state(self.state, AppConfig(data_dir=self.root))
         self.controller = DatasetController(self.state)
+        self.addCleanup(self.controller.close)
 
     def write_pair(self, uid=None):
         uid = uid or self.uid

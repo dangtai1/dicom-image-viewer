@@ -7,7 +7,7 @@ from vtkmodules.vtkRenderingCore import vtkVolume, vtkVolumeProperty
 from vtkmodules.vtkRenderingVolume import vtkGPUVolumeRayCastMapper
 
 from medical_viewer.presets.volume import DEFAULT_VOLUME_PRESET, VOLUME_PRESETS
-from medical_viewer.rendering.clipping import ClippingManager
+from medical_viewer.rendering.clipping import FreeformClipping
 from medical_viewer.rendering.transfer_function import build_transfer_functions
 
 VOLUME_RENDER_MODES = {"composite": "Composite", "mip": "MIP 3D"}
@@ -19,7 +19,7 @@ class VolumeRenderer:
         self.image_data = None
         self.mapper = vtkGPUVolumeRayCastMapper()
         self.mapper.AutoAdjustSampleDistancesOn()
-        self.clipping = ClippingManager(self.mapper)
+        self.clipping = FreeformClipping(self.mapper, self.scene.render_window)
         self.property = vtkVolumeProperty()
         self.property.SetInterpolationTypeToLinear()
         self.property.SetScalarOpacityUnitDistance(1.0)
@@ -125,12 +125,11 @@ class VolumeRenderer:
 
     def close(self, **_) -> None:
         if not self._closed:
+            self.clipping.close()
             self.mapper.ReleaseGraphicsResources(self.scene.render_window)
             self.scene.close()
             self.mapper.RemoveAllInputConnections(0)
             self.actor.SetMapper(None)
             self.mapper = None
-            self.clipping.mapper = None
-            self.clipping.image = None
             self.image_data = None
             self._closed = True

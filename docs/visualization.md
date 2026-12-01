@@ -151,12 +151,12 @@ Bằng chứng M07: **103/103 test đạt**, gồm hồi quy M00–M06 và 11 te
 
 Mutation có mục tiêu trên bản sao package tạm: **15/15** biến thể bị phát hiện: bỏ hệ số màu/opacity, dịch trục HU, sai blend Composite/MIP, Shading trong MIP, copy input, sai opacity unit mm, reset sai hướng, pan thành rotate, bật phím thoát native, chấp nhận chỉnh khi busy, thiếu frame, preset giữ opacity tùy chỉnh và bật lại phím thoát trong MPR. Baseline các suite Volume/MPR đạt trước mutation; phạm vi này không phải điểm mutation toàn bộ source.
 
-## M08 — Clipping Plane
+## M11 — Freeform Volume Clipping
 
-`ClippingManager` sử dụng một `vtkPlane` với origin tại tâm physical bounds, thay tọa độ theo trục được chọn. Normal là (0,0,1), (0,1,0), (1,0,0) theo Axial/Coronal/Sagittal LPS, hoặc vector đối khi Invert. GPU mapper giữ half-space có signed distance không âm, dùng cùng clipping cho Composite/MIP. Bounds là hộp bao vật lý; dữ liệu oblique vẫn giữ footprint gốc.
+M11 thay thế hoàn toàn plane M08 bằng binary mask trên GPU mapper. Tâm voxel được chiếu từ IJK qua origin/spacing/direction, ma trận actor và camera perspective/parallel sang tọa độ lasso top-left. Polygon lõm, đường bao tự giao (even-odd), biên đi qua tâm voxel và viewport có mật độ pixel khác nhau được kiểm tra bằng oracle độc lập/`WorldToDisplay` của VTK.
 
-Control bật/tắt, hướng, slider mm, Invert và Reset dùng `clip_*` state. Kéo trái trong chế độ Clip cập nhật liên tục, lên tăng tọa độ, xuống giảm; delta mm bằng delta pixel nhân độ dài bounds chia chiều cao render window. Camera và transfer function không đổi. Đây là thao tác kéo điều chỉnh vị trí trong viewport, chưa có widget tay nắm hoặc xoay mặt phẳng xiên.
+Remove Inside/Outside tạo delta của những voxel **mới** bị ẩn, để Undo không làm hiện lại vùng đã ẩn từ một lần cắt khác. Các lần cắt từ camera khác nhau tích lũy trên cùng mask. Mask 0/255 chạy trong Composite và MIP, không thay HU, camera, Transfer Function hoặc input của MPR.
 
-Kiểm thử dùng ảnh tổng hợp oblique từ M07: signed distance/pháp tuyến/origin ba hướng, invert/clamp/reset, từ chối đầu vào sai, reset khi thay dataset; pixel GPU trong Composite và MIP, giữ input/HU/camera/transfer functions; native drag và state/busy. Trình duyệt xác minh bật, kéo Axial đồng bộ slider, Invert, slider, đổi Coronal, MIP và Reset. Không dùng dữ liệu bệnh nhân.
+Preview lasso ở canvas client; tạo mask chạy ngoài event loop. Token, camera snapshot, epoch dataset và cancellation event chặn nét vẽ/worker cũ. Undo/Redo nén và giới hạn bộ nhớ, Reset/reload/close giải phóng owner mask. Các test plane cũ đã được thay bằng test geometry/GPU/history/async M11; các kiểm tra hồi quy MPR/volume vẫn chạy.
 
-Gate M08: **107/107 test đạt**. Mutation trên bản sao source tạm phát hiện **8/8** biến thể: sai trục Axial, bỏ Invert, bỏ vị trí origin, không gắn plane, tắt vẫn giữ plane, đảo dấu drag, reset vẫn bật và cho chỉnh lúc busy. Baseline clipping đạt trước mutation; đây là kiểm tra có mục tiêu.
+Xem [thiết kế, benchmark và lệnh kiểm tra M11](freeform-clipping.md).

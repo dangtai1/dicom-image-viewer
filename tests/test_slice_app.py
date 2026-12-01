@@ -13,6 +13,26 @@ from medical_viewer.config import AppConfig
 
 
 class SliceApplicationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_patient_landing_page_opens_images_in_all_viewers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            patient_id = "patient-001"
+            uid = generate_uid()
+            for i in range(3):
+                write_slice(root / patient_id / "study", str(i), uid, position=(0, 0, i))
+            app = MedicalViewerApp(AppConfig(data_dir=root), Server(client_type="vue3"))
+            self.addCleanup(app.close)
+            app.server.state.ready()
+            self.assertEqual(app.server.state.patient_ids, [patient_id])
+            self.assertTrue(app.server.state.patient_browser_visible)
+            self.assertIsNone(app.dataset.volume)
+            await app.dataset.open_patient(patient_id)
+            self.assertFalse(app.server.state.patient_browser_visible)
+            for viewer in app.mpr.viewers.values():
+                self.assertIs(viewer.mapper.GetInput(), app.dataset.vtk_image)
+            self.assertIs(app.volume_renderer.mapper.GetInput(), app.dataset.vtk_image)
+            self.assertEqual(app.dataset.volume.series_uid, uid)
+
     async def test_loading_and_reloading_bind_current_shared_image_to_slice_pipeline(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

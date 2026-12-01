@@ -21,6 +21,62 @@ class DatasetController:
         self._image: VtkImage | None = None
         self._scan: ScanResult | None = None
         self._scanned_directory: Path | None = None
+        self._data_root = Path(state.dataset_directory).expanduser().resolve()
+        self.refresh_patients()
+
+    def refresh_patients(self, **_) -> None:
+        """List patient IDs without inspecting DICOM headers or pixels."""
+        if self._closed or self.state.dataset_busy or self.state.clip_busy or self.state.clip_drawing:
+            return
+        try:
+            patients = sorted(
+                path.name for path in self._data_root.iterdir()
+                if path.is_dir() and not path.is_symlink()
+            ) if self._data_root.exists() else []
+            with self.state:
+                self.state.patient_ids = patients
+                self.state.patient_list_error = ""
+        except OSError as error:
+            with self.state:
+                self.state.patient_ids = []
+                self.state.patient_list_error = f"Không thể đọc danh sách bệnh nhân: {error}"
+
+    def show_patient_browser(self, **_) -> None:
+        if self._closed or self.state.dataset_busy or self.state.clip_busy or self.state.clip_drawing:
+            return
+        self.refresh_patients()
+        with self.state:
+            self.state.patient_browser_visible = True
+            self.state.dataset_error = ""
+
+    async def open_patient(self, patient_id: str, **_) -> None:
+        """Scan and load one listed patient, then reveal the image viewer."""
+        if self._closed or self.state.dataset_busy or self.state.clip_busy or self.state.clip_drawing:
+            return
+        directory = self._data_root / patient_id
+        if (patient_id not in self.state.patient_ids or directory.is_symlink()
+                or directory.resolve().parent != self._data_root or not directory.is_dir()):
+            with self.state:
+                self.state.dataset_error = "Không tìm thấy thư mục bệnh nhân. Hãy làm mới danh sách."
+            return
+        with self.state:
+            self.state.selected_patient_id = patient_id
+            self.state.dataset_directory = str(directory)
+        await self.scan_directory()
+        if self._closed or self.state.dataset_error:
+            return
+        candidates = [series for series in self._scan.series if series.modality == "CT"]
+        if not candidates:
+            with self.state:
+                self.state.dataset_error = "Thư mục bệnh nhân không có series CT được hỗ trợ."
+            return
+        self.state.selected_series_uid = max(candidates, key=lambda series: series.instance_count).uid
+        previous_image = self._image
+        await self.load_selected_series()
+        if not self._closed and self._image is not previous_image:
+            with self.state:
+                self.state.loaded_patient_id = patient_id
+                self.state.patient_browser_visible = False
 
     @property
     def volume(self) -> Volume | None:
@@ -37,7 +93,7 @@ class DatasetController:
         return Path(self.state.dataset_directory).expanduser().resolve()
 
     async def scan_directory(self, **_) -> None:
-        if self._closed or self.state.dataset_busy:
+        if self._closed or self.state.dataset_busy or self.state.clip_busy or self.state.clip_drawing:
             return
         with self.state:
             self.state.dataset_busy = True
@@ -80,7 +136,7 @@ class DatasetController:
                 self.state.dataset_busy = False
 
     async def load_selected_series(self, **_) -> None:
-        if self._closed or self.state.dataset_busy:
+        if self._closed or self.state.dataset_busy or self.state.clip_busy or self.state.clip_drawing:
             return
         with self.state:
             self.state.dataset_busy = True
